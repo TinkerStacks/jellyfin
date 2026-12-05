@@ -77,9 +77,14 @@ services:
 networks:
   jellyfin:
     name: ${SERVICE_NAME:-jellyfin}
+    # Dual-stack. The IPv6 subnet is a private (ULA) range; Docker hands out the
+    # container's IPv6 address itself. Must not overlap your other Docker networks.
+    enable_ipv6: true
     ipam:
       config:
         - subnet: ${SUBNET_PREFIX:-192.168.100}.0/30
+        - subnet: "${JELLYFIN_NETWORK_SUBNET_V6:-fd00:101::/64}"
+
 volumes:
   config:
     name: ${SERVICE_NAME:-jellyfin}-config
