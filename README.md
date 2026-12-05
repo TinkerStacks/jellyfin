@@ -7,12 +7,7 @@ Docker Compose stack for [Jellyfin](https://jellyfin.org), served behind an exis
 | Local   | `docker compose -f docker-compose.yml -f docker-compose.local.yml up -d`  | A custom `local`-driver volume (`type` / `o` / `device` from `.env`: host folder, NFS, CIFS...) mounted read-only at `/media`. No rclone |
 | rclone  | `docker compose -f docker-compose.yml -f docker-compose.rclone.yml up -d` | Encrypted on an SFTP server. An [rclone](https://rclone.org) container decrypts it and serves it read-only over NFS on a private Docker network, and Jellyfin mounts that export at `/media` |
 
-Compose merges the files in order, so the variant file only adds what differs. Edit the Jellyfin service (image, labels, limits, healthcheck) in `docker-compose.yml`. To avoid typing `-f` every time, set `COMPOSE_FILE` in `.env`:
-
-```dotenv
-COMPOSE_FILE=docker-compose.yml:docker-compose.local.yml
-# or: COMPOSE_FILE=docker-compose.yml:docker-compose.rclone.yml
-```
+Compose merges the files in order, so the variant file only adds what differs. Edit the Jellyfin service (image, labels, limits, healthcheck) in `docker-compose.yml`. Each variant has its own env template, `.env.local.example` and `.env.rclone.example`. Both already set `COMPOSE_FILE`, so once copied to `.env` plain `docker compose up -d` merges the right files and the `-f` flags are optional.
 
 In Portainer, deploy from the Git repository and list both files under *Additional paths* (or *Compose path*), base first.
 
@@ -34,7 +29,7 @@ Everything below describes the rclone variant unless it says otherwise; see [Loc
 1. Create the environment file:
 
    ```sh
-   cp .env.example .env
+   cp .env.rclone.example .env
    chmod 600 .env
    ```
 
@@ -69,8 +64,8 @@ Everything below describes the rclone variant unless it says otherwise; see [Loc
 
 Merge `docker-compose.local.yml` over `docker-compose.yml` when the media is already readable on the Docker host. It runs only Jellyfin: no rclone, watchdog or NFS network.
 
-1. `cp .env.example .env && chmod 600 .env`
-2. Set `DOMAIN` and the volume settings `MEDIA_VOLUME_TYPE`, `MEDIA_VOLUME_OPTS` and `MEDIA_VOLUME_DEVICE`. The defaults (`none`, `bind,ro`) turn a host folder into a volume; see `.env.example` for NFS and CIFS values. The `SFTP_*` and `RCLONE_*` values are not used.
+1. `cp .env.local.example .env && chmod 600 .env`
+2. Set `DOMAIN` and the volume settings `MEDIA_VOLUME_TYPE`, `MEDIA_VOLUME_OPTS` and `MEDIA_VOLUME_DEVICE`. The defaults (`none`, `bind,ro`) turn a host folder into a volume; see the comments in `.env.local.example` for NFS and CIFS values.
 3. `docker compose -f docker-compose.yml -f docker-compose.local.yml up -d`
 4. Finish setup as in step 6 above (libraries from `/media`, known proxy `<SUBNET_PREFIX>.1`).
 
@@ -143,7 +138,7 @@ docker compose restart jellyfin
 
 ## Configuration
 
-All settings are in `.env`. The defaults in the compose files match `.env.example`.
+All settings are in `.env`. The defaults in the compose files match the `.env.*.example` templates.
 
 ### Required
 
