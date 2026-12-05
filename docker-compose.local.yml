@@ -1,0 +1,23 @@
+# Variant: media from a custom local-driver volume (no rclone).
+# Override file, merged over docker-compose.yml:
+#   docker compose -f docker-compose.yml -f docker-compose.local.yml up -d
+# The volume's type / o / device come from .env, so it can be a host folder
+# (none + bind), NFS, CIFS, etc. See MEDIA_VOLUME_* in .env.example.
+services:
+  jellyfin:
+    volumes:
+      - type: volume
+        source: media
+        target: /media
+        read_only: true
+        volume:
+          nocopy: true
+
+volumes:
+  media:
+    name: ${SERVICE_NAME:-jellyfin}-media
+    driver: local
+    driver_opts:
+      type: "${MEDIA_VOLUME_TYPE:-none}"
+      o: "${MEDIA_VOLUME_OPTS:-bind,ro}"
+      device: "${MEDIA_VOLUME_DEVICE:?MEDIA_VOLUME_DEVICE is required}"

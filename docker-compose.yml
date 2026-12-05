@@ -1,0 +1,89 @@
+# Shared Jellyfin service. It has no /media source, so don't run it alone: merge
+# it with one variant file, e.g.
+#   docker compose -f docker-compose.yml -f docker-compose.local.yml up -d
+#   docker compose -f docker-compose.yml -f docker-compose.rclone.yml up -d
+name: ${SERVICE_NAME:-jellyfin}
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+    compress: "true"
+
+services:
+  jellyfin:
+    image: ghcr.io/jellyfin/jellyfin:12.4.20261026-211555
+    container_name: ${SERVICE_NAME:-jellyfin}
+    restart: unless-stopped
+    stop_grace_period: 30s
+    # GPU off by default; set GPU_RUNTIME=nvidia to enable hardware transcoding.
+    # Linux hosts only: Docker Desktop on macOS can't pass a GPU to containers,
+    # so on a Mac this stays "runc" and transcoding runs on the CPU.
+    runtime: ${GPU_RUNTIME:-runc}
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      TZ: "${TZ:-Europe/Athens}"
+      JELLYFIN_PublishedServerUrl: "https://${DOMAIN:?DOMAIN is required}"
+      # Ignored unless GPU_RUNTIME=nvidia. "video" is needed for NVENC/NVDEC.
+      NVIDIA_VISIBLE_DEVICES: "${GPU_DEVICES:-all}"
+      NVIDIA_DRIVER_CAPABILITIES: "${GPU_CAPABILITIES:-compute,utility,video}"
+      # Tells the gen tools which encoders exist: nvidia -> NVENC, anything else -> CPU.
+      RUNTIME: "${GPU_RUNTIME:-runc}"
+    volumes:
+      - config:/config
+      # Also holds transcode segments by default, which can reach several GB
+      # per active stream. Make sure the Docker disk has room.
+      - cache:/cache
+      - fonts:/usr/local/share/fonts/custom:ro
+    networks:
+      jellyfin:
+        ipv4_address: ${SUBNET_PREFIX:-192.168.100}.2
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8096/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 120s
+      start_interval: 5s
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          # Software transcoding needs roughly 1–2 CPUs per 1080p stream;
+          # with GPU_RUNTIME=nvidia far less is needed.
+          # noinspection ComposeUnknownValues
+          cpus: "${JELLYFIN_CPU_LIMIT:-2}"
+          # noinspection ComposeUnknownValues
+          memory: "${JELLYFIN_MEMORY_LIMIT:-1G}"
+          # noinspection ComposeUnknownValues
+          pids: ${JELLYFIN_PIDS_LIMIT:-128}
+        reservations:
+          # noinspection ComposeUnknownValues
+          memory: "${JELLYFIN_MEMORY_RESERVATION:-512M}"
+    labels:
+      - "traefik.enable=true"
+      # Router (TLS comes from the websecure entrypoint's wildcard default)
+      - "traefik.http.routers.${SERVICE_NAME:-jellyfin}.rule=Host(`${DOMAIN}`)"
+      - "traefik.http.routers.${SERVICE_NAME:-jellyfin}.entrypoints=websecure"
+      - "traefik.http.routers.${SERVICE_NAME:-jellyfin}.service=${SERVICE_NAME:-jellyfin}"
+      - "traefik.http.routers.${SERVICE_NAME:-jellyfin}.middlewares=${SERVICE_NAME:-jellyfin}-ipallowlist,strict-path@file"
+      # Middlewares — note: the defaults allow everyone (public server).
+      - "traefik.http.middlewares.${SERVICE_NAME:-jellyfin}-ipallowlist.ipallowlist.sourcerange=${IPV4_ALLOWLIST:-0.0.0.0/0},${IPV6_ALLOWLIST:-::/0}"
+      # Service
+      - "traefik.http.services.${SERVICE_NAME:-jellyfin}.loadbalancer.server.port=8096"
+
+networks:
+  jellyfin:
+    name: ${SERVICE_NAME:-jellyfin}
+    ipam:
+      config:
+        - subnet: ${SUBNET_PREFIX:-192.168.100}.0/30
+volumes:
+  config:
+    name: ${SERVICE_NAME:-jellyfin}-config
+  cache:
+    name: ${SERVICE_NAME:-jellyfin}-cache
+  fonts:
+    name: ${SERVICE_NAME:-jellyfin}-fonts

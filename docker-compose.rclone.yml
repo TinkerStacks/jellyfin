@@ -1,0 +1,171 @@
+# Variant: media stored encrypted on SFTP, decrypted by rclone and served over NFS.
+# Override file, merged over docker-compose.yml:
+#   docker compose -f docker-compose.yml -f docker-compose.rclone.yml up -d
+# For media on the Docker host itself, use docker-compose.local.yml instead.
+name: ${SERVICE_NAME:-jellyfin}
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+    compress: "true"
+
+services:
+  jellyfin:
+    # Honoured by `docker compose up` / Portainer deploys, but NOT when Docker
+    # Desktop restarts containers on startup — the watchdog service covers that.
+    depends_on:
+      rclone-secret:
+        condition: service_healthy
+        restart: true
+    volumes:
+      # nocopy: /media exists in the image, so without it Docker mounts the NFS
+      # volume at container *create* (to copy contents), before rclone is running.
+      - type: volume
+        source: media
+        target: /media
+        read_only: true
+        volume:
+          nocopy: true
+
+  rclone-secret:
+    # Keep in step with your other rclone images.
+    image: ghcr.io/rclone/rclone:v1.75-stable
+    container_name: ${SERVICE_NAME:-jellyfin}-rclone-secret
+    restart: unless-stopped
+    # Serves NFS on an unprivileged port and writes only to its cache volume.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      TZ: "${TZ:-Europe/Athens}"
+      # Underlying SFTP remote
+      RCLONE_CONFIG_STORAGE_TYPE: "sftp"
+      RCLONE_CONFIG_STORAGE_HOST: "${SFTP_HOST:?SFTP_HOST is required}"
+      RCLONE_CONFIG_STORAGE_PORT: "${SFTP_PORT:-22}"
+      RCLONE_CONFIG_STORAGE_USER: "${SFTP_USER:?SFTP_USER is required}"
+      # Set one of these. PASS must be obscured (rclone obscure), not plaintext.
+      # KEY_PEM is the private key on one line with literal \n for line breaks.
+      RCLONE_CONFIG_STORAGE_PASS: "${SFTP_PASS:-}"
+      RCLONE_CONFIG_STORAGE_KEY_PEM: "${SFTP_KEY_PEM:-}"
+      # Skips shell auto-detection on connect.
+      RCLONE_CONFIG_STORAGE_SHELL_TYPE: "${SFTP_SHELL_TYPE:-unix}"
+      # Crypt remote layered on top of the SFTP remote
+      RCLONE_CONFIG_SECRET_TYPE: "crypt"
+      RCLONE_CONFIG_SECRET_REMOTE: "storage:${SFTP_PATH:?SFTP_PATH is required}"
+      RCLONE_CONFIG_SECRET_PASSWORD: "${RCLONE_CONFIG_SECRET_PASSWORD:?RCLONE_CONFIG_SECRET_PASSWORD is required}"
+      RCLONE_CONFIG_SECRET_PASSWORD2: "${RCLONE_CONFIG_SECRET_PASSWORD2:?RCLONE_CONFIG_SECRET_PASSWORD2 is required}"
+    # --read-only replaces the old :ro on the CIFS bind.
+    # The cache limits matter: without them, "full" mode keeps every file ever
+    # read until the Docker disk is full.
+    command: >
+      serve nfs secret:
+      --addr :2049
+      --read-only
+      --vfs-cache-mode full
+      --cache-dir /cache
+      --vfs-cache-max-size ${RCLONE_CACHE_MAX_SIZE:-5G}
+      --vfs-cache-max-age ${RCLONE_CACHE_MAX_AGE:-72h}
+      --vfs-cache-min-free-space ${RCLONE_CACHE_MIN_FREE:-20G}
+    volumes:
+      - rclone-cache:/cache
+    networks:
+      nfs:
+        ipv4_address: ${SUBNET_PREFIX:-192.168.100}.6
+    # Only checks that the NFS port is open; SFTP is connected lazily, so bad
+    # credentials won't fail this. Check `docker logs` after the first deploy.
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "2049"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          # Decryption is CPU-bound; a 4K stream needs a full core.
+          # noinspection ComposeUnknownValues
+          cpus: "${RCLONE_CPU_LIMIT:-1}"
+          # noinspection ComposeUnknownValues
+          memory: "${RCLONE_MEMORY_LIMIT:-512M}"
+          # noinspection ComposeUnknownValues
+          pids: ${RCLONE_PIDS_LIMIT:-128}
+        reservations:
+          # noinspection ComposeUnknownValues
+          memory: "${RCLONE_MEMORY_RESERVATION:-256M}"
+
+  # Starts Jellyfin once rclone is healthy (Docker ignores depends_on when it
+  # restarts containers itself, e.g. when Docker Desktop launches), and restarts
+  # Jellyfin whenever rclone restarts, so the NFS mount never goes stale.
+  # Note: while this runs, a manually stopped Jellyfin is started again within
+  # ~15 s — stop the watchdog first if you want Jellyfin down.
+  watchdog:
+    image: docker:29.10.1-cli-alpine3.24
+    container_name: ${SERVICE_NAME:-jellyfin}-watchdog
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      TZ: "${TZ:-Europe/Athens}"
+      SERVICE: "${SERVICE_NAME:-jellyfin}"
+      RCLONE: "${SERVICE_NAME:-jellyfin}-rclone-secret"
+    volumes:
+      # Full Docker API access: only container start/restart is actually used.
+      - /var/run/docker.sock:/var/run/docker.sock
+    network_mode: none
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        last=""
+        echo "watchdog: managing $$SERVICE after $$RCLONE"
+        while :; do
+          health=$$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{end}}' "$$RCLONE" 2>/dev/null)
+          started=$$(docker inspect -f '{{.State.StartedAt}}' "$$RCLONE" 2>/dev/null)
+          if [ "$$health" = "healthy" ]; then
+            if [ -n "$$last" ] && [ "$$started" != "$$last" ]; then
+              echo "watchdog: rclone restarted, restarting $$SERVICE to remount NFS"
+              docker restart "$$SERVICE" >/dev/null
+            elif [ "$$(docker inspect -f '{{.State.Running}}' "$$SERVICE" 2>/dev/null)" != "true" ]; then
+              echo "watchdog: rclone healthy, starting $$SERVICE"
+              docker start "$$SERVICE" >/dev/null
+            fi
+            last="$$started"
+          fi
+          sleep 15
+        done
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          # noinspection ComposeUnknownValues
+          cpus: "0.1"
+          # noinspection ComposeUnknownValues
+          memory: "32M"
+          # noinspection ComposeUnknownValues
+          pids: 32
+
+networks:
+  nfs:
+    name: ${SERVICE_NAME:-jellyfin}-nfs
+    ipam:
+      config:
+        - subnet: ${SUBNET_PREFIX:-192.168.100}.4/30
+
+volumes:
+  rclone-cache:
+    name: ${SERVICE_NAME:-jellyfin}-rclone-cache
+  media:
+    name: ${SERVICE_NAME:-jellyfin}-media
+    driver: local
+    driver_opts:
+      type: nfs
+      o: "addr=${SUBNET_PREFIX:-192.168.100}.6,port=2049,mountport=2049,nfsvers=3,tcp,nolock,soft"
+      device: ":/"
