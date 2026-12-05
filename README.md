@@ -93,7 +93,7 @@ Two `/30` networks are derived from `SUBNET_PREFIX` (default `192.168.100`):
 | `<SERVICE_NAME>`     | `<prefix>.0/30` | Gateway `.1`, Jellyfin `.2` |
 | `<SERVICE_NAME>-nfs` | `<prefix>.4/30` | Gateway `.5`, rclone `.6`   |
 
-The `<SERVICE_NAME>` network is dual-stack: besides the IPv4 `/30` it has an IPv6 subnet set by `JELLYFIN_NETWORK_SUBNET_V6` (default `fd00:101::/64`, a private ULA range), and Docker assigns Jellyfin its IPv6 address. If Traefik reaches Jellyfin over IPv6, also add the IPv6 gateway (the first address of that subnet, `fd00:101::1` by default) under **Known proxies**.
+The `<SERVICE_NAME>` network is dual-stack: besides the IPv4 `/30` it has an IPv6 subnet set by `NETWORK_SUBNET_V6` (default `fd00:101::/64`, a private ULA range), and Docker assigns Jellyfin its IPv6 address. If Traefik reaches Jellyfin over IPv6, also add the IPv6 gateway (the first address of that subnet, `fd00:101::1` by default) under **Known proxies**.
 
 ## Hardware transcoding
 
@@ -160,7 +160,7 @@ All settings are in `.env`. The defaults in the compose files match the `.env.*.
 |-------------------------------|-------------------------|---------------------------------------------------------------------------------------------------------------------------|
 | `SERVICE_NAME`                | `jellyfin`              | Names the Compose project, containers, Traefik router, networks and volumes. Change it to run several stacks side by side |
 | `SUBNET_PREFIX`               | `192.168.100`           | First three octets of the two `/30` networks. Must not overlap your LAN, VPN or other Docker networks                     |
-| `JELLYFIN_NETWORK_SUBNET_V6`  | `fd00:101::/64`         | IPv6 subnet of the `<SERVICE_NAME>` network. Must not overlap other Docker networks                                       |
+| `NETWORK_SUBNET_V6`  | `fd00:101::/64`         | IPv6 subnet of the `<SERVICE_NAME>` network. Must not overlap other Docker networks                                       |
 | `SFTP_PORT`                   | `22`                    | SFTP port                                                                                                                 |
 | `SFTP_SHELL_TYPE`             | `unix`                  | Remote shell type. Setting it skips auto-detection on connect                                                             |
 | `RCLONE_CACHE_MAX_SIZE`       | `5G`                    | Maximum size of the rclone VFS cache                                                                                      |

@@ -83,7 +83,7 @@ networks:
     ipam:
       config:
         - subnet: ${SUBNET_PREFIX:-192.168.100}.0/30
-        - subnet: "${JELLYFIN_NETWORK_SUBNET_V6:-fd00:101::/64}"
+        - subnet: "${NETWORK_SUBNET_V6:-fd00:101::/64}"
 
 volumes:
   config:
