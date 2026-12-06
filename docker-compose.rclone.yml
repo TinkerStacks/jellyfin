@@ -121,12 +121,15 @@ services:
       # Full Docker API access: only container start/restart is actually used.
       - /var/run/docker.sock:/var/run/docker.sock
     network_mode: none
+    tmpfs:
+      - /tmp:size=1m
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
         last=""
         echo "watchdog: managing $$SERVICE after $$RCLONE"
         while :; do
+          touch /tmp/heartbeat
           health=$$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{end}}' "$$RCLONE" 2>/dev/null)
           started=$$(docker inspect -f '{{.State.StartedAt}}' "$$RCLONE" 2>/dev/null)
           if [ "$$health" = "healthy" ]; then
@@ -141,6 +144,13 @@ services:
           fi
           sleep 15
         done
+    # Healthy while the loop keeps touching the heartbeat (a hung docker call stops it).
+    healthcheck:
+      test: ["CMD-SHELL", "[ $$(( $$(date +%s) - $$(stat -c %Y /tmp/heartbeat) )) -lt 90 ]"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
     logging: *default-logging
     deploy:
       resources:
