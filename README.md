@@ -229,6 +229,10 @@ If `/media` is empty or returns I/O errors, check that `rclone-secret` is health
 - `IPV4_ALLOWLIST` / `IPV6_ALLOWLIST` restrict who can reach the site. The defaults allow everyone.
 - `.env` holds the SFTP credentials and the crypt passwords. Obscured values are not encrypted: anyone who reads them can recover the passwords. `.env` is git-ignored; keep it at mode `600`.
 
+## IPv6
+
+The stack's network is dual-stack: a pinned IPv4 `/30` (`SUBNET_PREFIX`) and a private IPv6 `/64` (`NETWORK_SUBNET_V6`, default `fd00:101::/64`). Both must not overlap your other Docker networks (the subnet table is in the top-level README). The `nfs` network of the rclone variant is an internal storage link with fixed IPv4 addresses for the NFS mount, so it stays IPv4 only.
+
 ## Updates
 
 Image tags are pinned in the compose files (Jellyfin in `docker-compose.yml`, rclone and the watchdog in `docker-compose.rclone.yml`). [Dependabot](.github/dependabot.yml) checks them weekly and opens a pull request for each new version. After merging one, run:
