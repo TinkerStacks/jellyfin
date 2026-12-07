@@ -188,7 +188,7 @@ The rclone cache limits matter. In `full` cache mode rclone otherwise keeps ever
 ## What's included
 
 - **Hardening:** `no-new-privileges` on every container. rclone also runs with a read-only root filesystem and all capabilities dropped.
-- **Health checks:** Jellyfin polls `/health`; rclone checks that the NFS port is open.
+- **Health checks:** Jellyfin polls `/health`; rclone checks that the NFS port is open; the watchdog touches a heartbeat file on every loop and turns unhealthy if it stalls for 90 s.
 - **Log rotation:** JSON logs capped at 5 × 10 MB, compressed.
 - **Resource limits:** CPU, memory and PID limits on all containers.
 - **Persistence:** named volumes prefixed with `SERVICE_NAME` (see [Volumes](#volumes)).
