@@ -58,7 +58,7 @@ Everything below describes the rclone variant unless it says otherwise; see [Loc
    docker compose exec jellyfin ls /media
    ```
 
-6. Open `https://<DOMAIN>` and finish the setup wizard. Add the libraries from `/media`. Then go to **Dashboard → Networking → Known proxies** and add the network gateway (`<SUBNET_PREFIX>.1`, `10.110.1.1` by default). Without this step Jellyfin logs every client as coming from the proxy, not from its real address.
+6. Open `https://<DOMAIN>` and finish the setup wizard. Add the libraries from `/media`. Then go to **Dashboard → Networking → Known proxies** and add the network gateway (`<SUBNET_PREFIX>.1`, `10.110.8.1` by default). Without this step Jellyfin logs every client as coming from the proxy, not from its real address.
 
 ## Local variant
 
@@ -86,14 +86,14 @@ SFTP server ──sftp──▶ rclone-secret ──nfs──▶ Docker daemon �
 
 The watchdog exists because Docker ignores `depends_on` when it restarts containers itself (for example when Docker Desktop launches). `depends_on` still applies to `docker compose up`.
 
-Two `/30` networks are derived from `SUBNET_PREFIX` (default `10.110.1`):
+Two `/30` networks are derived from `SUBNET_PREFIX` (default `10.110.8`):
 
 | Network              | Subnet          | Addresses                   |
 |----------------------|-----------------|-----------------------------|
 | `<SERVICE_NAME>`     | `<prefix>.0/30` | Gateway `.1`, Jellyfin `.2` |
 | `<SERVICE_NAME>-nfs` | `<prefix>.4/30` | Gateway `.5`, rclone `.6`   |
 
-The `<SERVICE_NAME>` network is dual-stack: besides the IPv4 `/30` it has an IPv6 subnet set by `NETWORK_SUBNET_V6` (default `fd00:101::/64`, a private ULA range), and Docker assigns Jellyfin its IPv6 address. If Traefik reaches Jellyfin over IPv6, also add the IPv6 gateway (the first address of that subnet, `fd00:101::1` by default) under **Known proxies**.
+The `<SERVICE_NAME>` network is dual-stack: besides the IPv4 `/30` it has an IPv6 subnet set by `NETWORK_SUBNET_V6` (default `fd00:108::/64`, a private ULA range), and Docker assigns Jellyfin its IPv6 address. If Traefik reaches Jellyfin over IPv6, also add the IPv6 gateway (the first address of that subnet, `fd00:108::1` by default) under **Known proxies**.
 
 ## Hardware transcoding
 
@@ -159,8 +159,8 @@ All settings are in `.env`. The defaults in the compose files match the `.env.*.
 | Variable                      | Default                 | Description                                                                                                               |
 |-------------------------------|-------------------------|---------------------------------------------------------------------------------------------------------------------------|
 | `SERVICE_NAME`                | `jellyfin`              | Names the Compose project, containers, Traefik router, networks and volumes. Change it to run several stacks side by side |
-| `SUBNET_PREFIX`               | `10.110.1`           | First three octets of the two `/30` networks. Must not overlap your LAN, VPN or other Docker networks                     |
-| `NETWORK_SUBNET_V6`  | `fd00:101::/64`         | IPv6 subnet of the `<SERVICE_NAME>` network. Must not overlap other Docker networks                                       |
+| `SUBNET_PREFIX`               | `10.110.8`           | First three octets of the two `/30` networks. Must not overlap your LAN, VPN or other Docker networks                     |
+| `NETWORK_SUBNET_V6`  | `fd00:108::/64`         | IPv6 subnet of the `<SERVICE_NAME>` network. Must not overlap other Docker networks                                       |
 | `SFTP_PORT`                   | `22`                    | SFTP port                                                                                                                 |
 | `SFTP_SHELL_TYPE`             | `unix`                  | Remote shell type. Setting it skips auto-detection on connect                                                             |
 | `RCLONE_CACHE_MAX_SIZE`       | `5G`                    | Maximum size of the rclone VFS cache                                                                                      |
@@ -231,7 +231,7 @@ If `/media` is empty or returns I/O errors, check that `rclone-secret` is health
 
 ## IPv6
 
-The stack's network is dual-stack: a pinned IPv4 `/30` (`SUBNET_PREFIX`) and a private IPv6 `/64` (`NETWORK_SUBNET_V6`, default `fd00:101::/64`). Both must not overlap your other Docker networks (the subnet table is in the top-level README). The `nfs` network of the rclone variant is an internal storage link with fixed IPv4 addresses for the NFS mount, so it stays IPv4 only.
+The stack's network is dual-stack: a pinned IPv4 `/30` (`SUBNET_PREFIX`) and a private IPv6 `/64` (`NETWORK_SUBNET_V6`, default `fd00:108::/64`). Both must not overlap your other Docker networks (the subnet table is in the top-level README). The `nfs` network of the rclone variant is an internal storage link with fixed IPv4 addresses for the NFS mount, so it stays IPv4 only.
 
 ## Updates
 
