@@ -31,7 +31,7 @@ services:
 
   rclone-secret:
     # Keep in step with your other rclone images.
-    image: ghcr.io/rclone/rclone:v1.75-stable
+    image: ghcr.io/rclone/rclone:1.75.2
     container_name: ${SERVICE_NAME:-jellyfin}-rclone-secret
     restart: unless-stopped
     # Serves NFS on an unprivileged port and writes only to its cache volume.
@@ -105,7 +105,7 @@ services:
   # Note: while this runs, a manually stopped Jellyfin is started again within
   # ~15 s — stop the watchdog first if you want Jellyfin down.
   watchdog:
-    image: docker:29.10.1-cli-alpine3.24
+    image: docker:29.10.1-cli-alpine3.25
     container_name: ${SERVICE_NAME:-jellyfin}-watchdog
     restart: unless-stopped
     read_only: true
