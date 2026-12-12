@@ -58,7 +58,7 @@ Everything below describes the rclone variant unless it says otherwise; see [Loc
    docker compose exec jellyfin ls /media
    ```
 
-6. Open `https://<DOMAIN>` and finish the setup wizard. Add the libraries from `/media`. Then go to **Dashboard → Networking → Known proxies** and add the network gateway (`<SUBNET_PREFIX>.1`, `192.168.100.1` by default). Without this step Jellyfin logs every client as coming from the proxy, not from its real address.
+6. Open `https://<DOMAIN>` and finish the setup wizard. Add the libraries from `/media`. Then go to **Dashboard → Networking → Known proxies** and add the network gateway (`<SUBNET_PREFIX>.1`, `10.110.1.1` by default). Without this step Jellyfin logs every client as coming from the proxy, not from its real address.
 
 ## Local variant
 
@@ -86,7 +86,7 @@ SFTP server ──sftp──▶ rclone-secret ──nfs──▶ Docker daemon �
 
 The watchdog exists because Docker ignores `depends_on` when it restarts containers itself (for example when Docker Desktop launches). `depends_on` still applies to `docker compose up`.
 
-Two `/30` networks are derived from `SUBNET_PREFIX` (default `192.168.100`):
+Two `/30` networks are derived from `SUBNET_PREFIX` (default `10.110.1`):
 
 | Network              | Subnet          | Addresses                   |
 |----------------------|-----------------|-----------------------------|
@@ -159,7 +159,7 @@ All settings are in `.env`. The defaults in the compose files match the `.env.*.
 | Variable                      | Default                 | Description                                                                                                               |
 |-------------------------------|-------------------------|---------------------------------------------------------------------------------------------------------------------------|
 | `SERVICE_NAME`                | `jellyfin`              | Names the Compose project, containers, Traefik router, networks and volumes. Change it to run several stacks side by side |
-| `SUBNET_PREFIX`               | `192.168.100`           | First three octets of the two `/30` networks. Must not overlap your LAN, VPN or other Docker networks                     |
+| `SUBNET_PREFIX`               | `10.110.1`           | First three octets of the two `/30` networks. Must not overlap your LAN, VPN or other Docker networks                     |
 | `NETWORK_SUBNET_V6`  | `fd00:101::/64`         | IPv6 subnet of the `<SERVICE_NAME>` network. Must not overlap other Docker networks                                       |
 | `SFTP_PORT`                   | `22`                    | SFTP port                                                                                                                 |
 | `SFTP_SHELL_TYPE`             | `unix`                  | Remote shell type. Setting it skips auto-detection on connect                                                             |
