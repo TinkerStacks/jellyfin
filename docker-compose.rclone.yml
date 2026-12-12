@@ -31,7 +31,7 @@ services:
 
   rclone-secret:
     # Keep in step with your other rclone images.
-    image: ghcr.io/rclone/rclone:v1.75-stable
+    image: ghcr.io/rclone/rclone:v1.76-stable
     container_name: ${SERVICE_NAME:-jellyfin}-rclone-secret
     restart: unless-stopped
     # Serves NFS on an unprivileged port and writes only to its cache volume.
