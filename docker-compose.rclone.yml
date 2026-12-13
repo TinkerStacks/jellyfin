@@ -76,7 +76,7 @@ services:
       - rclone-cache:/cache
     networks:
       nfs:
-        ipv4_address: ${SUBNET_PREFIX:-192.168.100}.6
+        ipv4_address: ${SUBNET_PREFIX:-10.110.8}.6
     # Only checks that the NFS port is open; SFTP is connected lazily, so bad
     # credentials won't fail this. Check `docker logs` after the first deploy.
     healthcheck:
@@ -167,7 +167,7 @@ networks:
     name: ${SERVICE_NAME:-jellyfin}-nfs
     ipam:
       config:
-        - subnet: ${SUBNET_PREFIX:-192.168.100}.4/30
+        - subnet: ${SUBNET_PREFIX:-10.110.8}.4/30
 
 volumes:
   rclone-cache:
@@ -177,5 +177,5 @@ volumes:
     driver: local
     driver_opts:
       type: nfs
-      o: "addr=${SUBNET_PREFIX:-192.168.100}.6,port=2049,mountport=2049,nfsvers=3,tcp,nolock,soft"
+      o: "addr=${SUBNET_PREFIX:-10.110.8}.6,port=2049,mountport=2049,nfsvers=3,tcp,nolock,soft"
       device: ":/"

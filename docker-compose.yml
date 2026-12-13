@@ -39,7 +39,7 @@ services:
       - fonts:/usr/local/share/fonts/custom:ro
     networks:
       jellyfin:
-        ipv4_address: ${SUBNET_PREFIX:-192.168.100}.2
+        ipv4_address: ${SUBNET_PREFIX:-10.110.8}.2
     healthcheck:
       test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8096/health"]
       interval: 30s
@@ -82,8 +82,8 @@ networks:
     enable_ipv6: true
     ipam:
       config:
-        - subnet: ${SUBNET_PREFIX:-192.168.100}.0/30
-        - subnet: "${NETWORK_SUBNET_V6:-fd00:101::/64}"
+        - subnet: ${SUBNET_PREFIX:-10.110.8}.0/30
+        - subnet: "${NETWORK_SUBNET_V6:-fd00:108::/64}"
 
 volumes:
   config:
