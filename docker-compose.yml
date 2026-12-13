@@ -69,8 +69,8 @@ services:
       - "traefik.http.routers.${SERVICE_NAME:-jellyfin}.entrypoints=websecure"
       - "traefik.http.routers.${SERVICE_NAME:-jellyfin}.service=${SERVICE_NAME:-jellyfin}"
       - "traefik.http.routers.${SERVICE_NAME:-jellyfin}.middlewares=${SERVICE_NAME:-jellyfin}-ipallowlist,strict-path@file"
-      # Middlewares — note: the defaults allow everyone (public server).
-      - "traefik.http.middlewares.${SERVICE_NAME:-jellyfin}-ipallowlist.ipallowlist.sourcerange=${IPV4_ALLOWLIST:-0.0.0.0/0},${IPV6_ALLOWLIST:-::/0}"
+      # Middlewares — note: the defaults allow private networks only.
+      - "traefik.http.middlewares.${SERVICE_NAME:-jellyfin}-ipallowlist.ipallowlist.sourcerange=${IPV4_ALLOWLIST:-10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,127.0.0.1/32},${IPV6_ALLOWLIST:-fc00::/7,fe80::/10,::1/128}"
       # Service
       - "traefik.http.services.${SERVICE_NAME:-jellyfin}.loadbalancer.server.port=8096"
 

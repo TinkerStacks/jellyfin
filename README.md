@@ -166,8 +166,8 @@ All settings are in `.env`. The defaults in the compose files match the `.env.*.
 | `RCLONE_CACHE_MAX_SIZE`       | `5G`                    | Maximum size of the rclone VFS cache                                                                                      |
 | `RCLONE_CACHE_MAX_AGE`        | `72h`                   | How long unused files stay in the cache                                                                                   |
 | `RCLONE_CACHE_MIN_FREE`       | `20G`                   | Free space rclone leaves on the Docker disk                                                                               |
-| `IPV4_ALLOWLIST`              | `0.0.0.0/0`             | IPv4 CIDR(s) allowed through Traefik                                                                                      |
-| `IPV6_ALLOWLIST`              | `::/0`                  | IPv6 CIDR(s) allowed through Traefik                                                                                      |
+| `IPV4_ALLOWLIST`              | `10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,127.0.0.1/32`             | IPv4 CIDR(s) allowed through Traefik                                                                                      |
+| `IPV6_ALLOWLIST`              | `fc00::/7,fe80::/10,::1/128`                  | IPv6 CIDR(s) allowed through Traefik                                                                                      |
 | `GPU_RUNTIME`                 | `runc`                  | Container runtime. Set to `nvidia` for hardware transcoding                                                               |
 | `GPU_DEVICES`                 | `all`                   | GPUs exposed to the container (`NVIDIA_VISIBLE_DEVICES`). Ignored unless `GPU_RUNTIME=nvidia`                             |
 | `GPU_CAPABILITIES`            | `compute,utility,video` | Driver capabilities (`NVIDIA_DRIVER_CAPABILITIES`). `video` is required for NVENC/NVDEC                                   |
@@ -226,7 +226,7 @@ If `/media` is empty or returns I/O errors, check that `rclone-secret` is health
 - No ports are published on the host. All web traffic goes through Traefik, and the NFS export is only reachable on the private `<SERVICE_NAME>-nfs` network.
 - rclone runs with a read-only root filesystem, all capabilities dropped and `no-new-privileges`, and serves the media read-only.
 - The watchdog mounts the Docker socket, which gives it full control of the Docker host. It only runs `docker inspect`, `start` and `restart`, has no network, a read-only filesystem and no capabilities.
-- `IPV4_ALLOWLIST` / `IPV6_ALLOWLIST` restrict who can reach the site. The defaults allow everyone.
+- `IPV4_ALLOWLIST` / `IPV6_ALLOWLIST` restrict who can reach the site. The defaults allow private networks only.
 - `.env` holds the SFTP credentials and the crypt passwords. Obscured values are not encrypted: anyone who reads them can recover the passwords. `.env` is git-ignored; keep it at mode `600`.
 
 ## IPv6
