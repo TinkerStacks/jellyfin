@@ -1,0 +1,7 @@
+# Override: run the patched Jellyfin image instead of the default one.
+# Merge it last, after the base file and one variant file:
+#   docker compose -f docker-compose.yml -f docker-compose.local.yml -f docker-compose.patched.yml up -d
+#   docker compose -f docker-compose.yml -f docker-compose.rclone.yml -f docker-compose.patched.yml up -d
+services:
+  jellyfin:
+    image: git.cachy.kostelidis.dev/ikostelidis/jellyfin:12.4.0-patched
