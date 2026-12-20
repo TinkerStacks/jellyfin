@@ -13,7 +13,7 @@ x-logging: &default-logging
 
 services:
   jellyfin:
-    image: ghcr.io/tinkerstacks/jellyfin-upstream:v12.4
+    image: jellyfin/jellyfin:12.4.0
     container_name: ${SERVICE_NAME:-jellyfin}
     restart: unless-stopped
     stop_grace_period: 30s
